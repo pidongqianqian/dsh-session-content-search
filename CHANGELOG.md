@@ -6,6 +6,8 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [1.0.2] — 2026-11-27
+
 ### Changed
 
 - Default content-search extensions are re-cut to 48 high-frequency formats
