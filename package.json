@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-content-search",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Search earlier sessions by their messages, workspace files by name, and optionally file contents — then insert the hit as an @ reference in the composer.",
   "keywords": [
     "dsh",

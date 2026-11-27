@@ -122,6 +122,32 @@ check('roots must be absolute', (() => {
 check('booleans coerce strictly', normalizeSettings({ sessions: 'yes' }).sessions === true
   && normalizeSettings({ fileContents: 1 }).fileContents === false)
 
+// Directory filters are the user's choice, not a hard-coded list.
+check('default skipped directories cover dependencies and caches', (() => {
+  const options = resolveOptions(DEFAULT_SETTINGS)
+  return ['node_modules', 'vendor', 'third_party', 'cache', 'runtime', 'dist', 'obj']
+    .every(name => options.ignore.has(name))
+})(), [...resolveOptions(DEFAULT_SETTINGS).ignore].slice(0, 8).join(','))
+check('unticking a default directory stops skipping it', (() => {
+  const options = resolveOptions({ skipDirectories: ['node_modules'] })
+  return options.ignore.has('node_modules') && !options.ignore.has('runtime') && !options.ignore.has('vendor')
+})(), [...resolveOptions({ skipDirectories: ['node_modules'] }).ignore].join(','))
+check('an empty skip list skips nothing', resolveOptions({ skipDirectories: [] }).ignore.size === 0)
+check('skip names are normalized and deduplicated', (() => {
+  const normalized = normalizeSettings({ skipDirectories: ['./Vendor/', 'vendor', 'a/b', ''] })
+  return normalized.skipDirectories.join(',') === 'vendor'
+})(), JSON.stringify(normalizeSettings({ skipDirectories: ['./Vendor/', 'vendor', 'a/b', ''] }).skipDirectories))
+check('a custom skip name reaches the walk', (() => {
+  const options = resolveOptions({ skipDirectories: ['My_Cache'] })
+  return options.ignore.has('my_cache')
+})())
+
+// Root restriction is opt-in and needs a list to take effect.
+check('roots are ignored unless restriction is on', JSON.stringify(resolveOptions({ roots: ['/a'] }).roots) === '[]')
+check('restriction turns the list on', JSON.stringify(resolveOptions({ restrictRoots: true, roots: ['/a'] }).roots) === '["/a"]')
+check('restriction without a list falls back to defaults',
+  JSON.stringify(resolveOptions({ restrictRoots: true, roots: [] }).roots) === '[]')
+
 const settingsFile = join(temp, 'settings.json')
 saveSettings(normalizeSettings({ fileContents: true, contentExtensions: ['md'] }), settingsFile)
 const reloaded = loadSettings(settingsFile)
@@ -145,7 +171,7 @@ writeFileSync(join(workspace, '~$report.docx'), 'office lock file\n')
 writeFileSync(join(workspace, '.DS_Store'), 'os junk\n')
 writeFileSync(join(workspace, 'node_modules', 'hidden.js'), 'ignored directory\n')
 
-const nameOptions = resolveOptions({ ...DEFAULT_SETTINGS, roots: [workspace] })
+const nameOptions = resolveOptions({ ...DEFAULT_SETTINGS, restrictRoots: true, roots: [workspace] })
 const walked = await walkFiles(workspace, nameOptions)
 check('walk skips ignored directories', walked.files.every(path => !path.includes('node_modules')), walked.files.join(','))
 check('walk finds nested files', walked.files.some(path => path.endsWith('marker-file.ts')))
@@ -170,7 +196,7 @@ writeFileSync(join(workspace, 'photo.bin'), 'zzuntickedtoken only in a .bin file
 writeFileSync(join(workspace, 'generated.md'), '<!-- @generated -->\n定时任务 generated\n')
 
 const contentOptions = resolveOptions({
-  ...DEFAULT_SETTINGS, roots: [workspace], fileContents: true, contentExtensions: ['md', 'ts'],
+  ...DEFAULT_SETTINGS, restrictRoots: true, roots: [workspace], fileContents: true, contentExtensions: ['md', 'ts'],
 })
 const contentDb = openIndex(join(temp, 'contents.sqlite'))
 const contentIndex = new SessionTextIndex(contentDb, {
@@ -199,7 +225,7 @@ contentIndex.dispose()
 
 const offIndex = new SessionTextIndex(openIndex(join(temp, 'off.sqlite')), {
   readSession: async () => undefined, readTitleSnapshots: async () => [],
-}, { list: async () => [] }, undefined, resolveOptions({ ...DEFAULT_SETTINGS, roots: [workspace] }), () => [])
+}, { list: async () => [] }, undefined, resolveOptions({ ...DEFAULT_SETTINGS, restrictRoots: true, roots: [workspace] }), () => [])
 check('content search is off by default', (await offIndex.searchContents('定时任务', 5, workspace)).length === 0)
 offIndex.dispose()
 

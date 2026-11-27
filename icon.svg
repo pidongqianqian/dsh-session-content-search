@@ -1,7 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Search sessions and files">
-  <g fill="none" stroke="#4a6fa5" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="15.2" cy="15" r="8.4" stroke-width="2.4" />
-    <path d="M21.4 21.4 28.6 28.8" stroke-width="2.9" />
-    <path d="M11.4 12.2h7.6M11.4 15.2h5.2M11.4 18.2h7.6" stroke-width="1.6" opacity="0.75" />
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Search inside sessions and files">
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M11 4.6h9.6L26 10.1v19.4a2.6 2.6 0 0 1-2.6 2.6H11a2.6 2.6 0 0 1-2.6-2.6V7.2A2.6 2.6 0 0 1 11 4.6Z"
+          fill="#4a6fa5" fill-opacity="0.12" stroke="#4a6fa5" stroke-width="2.1" />
+    <path d="M20.4 4.9v5.2h5.2" stroke="#4a6fa5" stroke-width="2.1" />
+    <path d="M12.6 13.6h10.2" stroke="#4a6fa5" stroke-width="1.7" opacity="0.55" />
+    <path d="M12.6 18.1h7.8" stroke="#c2843f" stroke-width="3" />
+    <path d="M12.6 22.6h10.2" stroke="#4a6fa5" stroke-width="1.7" opacity="0.55" />
   </g>
 </svg>

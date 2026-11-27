@@ -49,6 +49,28 @@ export const DEFAULT_CONTENT_EXTENSIONS = [
   'xml', 'xsd', 'xsl', 'plist', 'csv', 'tsv', 'log', 'diff', 'patch', 'tex', 'bib',
 ]
 
+/**
+ * Directory names never walked: dependencies, build output, caches, and
+ * runtime state. Matching is case-insensitive; the user can add more, or put
+ * one of these back with `!name`.
+ */
+const DEFAULT_IGNORED_DIRECTORIES = [
+  // Installed dependencies and vendored third-party trees.
+  'node_modules', 'bower_components', 'jspm_packages', 'web_modules', 'vendor', 'vendors',
+  'third_party', 'third-party', 'thirdparty', '3rdparty', 'external', 'extern', 'externals',
+  'deps', 'site-packages', '__pypackages__', 'pods', 'carthage',
+  // Build, release, and generated output.
+  'dist', 'build', 'out', 'output', 'obj', 'objects', 'binaries', 'intermediate', 'saved',
+  'deriveddatacache', 'cmakefiles', 'target', 'coverage', 'artifacts',
+  // Caches, temp state, and runtime data written by an application at run time.
+  'cache', 'caches', 'tmp', 'temp', 'logs', 'runtime',
+  // Tooling metadata that is not source.
+  'usersettings', '__macosx', 'deriveddata',
+]
+
+/** Files that carry no name worth finding: OS junk and Office lock files. */
+const SKIPPED_FILE_NAMES = new Set(['.ds_store', 'thumbs.db', 'desktop.ini', '.localized'])
+
 /** Settings used before the user changes anything. */
 export const DEFAULT_SETTINGS = Object.freeze({
   /** Search earlier sessions by their message text. */
@@ -59,7 +81,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
   fileContents: false,
   /** Extensions that carry text worth searching, when file-content search is on. */
   contentExtensions: [...DEFAULT_CONTENT_EXTENSIONS],
-  /** Directories to walk; empty means every registered workspace plus session directories. */
+  /** Directory names skipped while walking: dependencies, build output, caches, runtime state. */
+  skipDirectories: [...DEFAULT_IGNORED_DIRECTORIES],
+  /** When true, only `roots` are walked instead of every registered workspace. */
+  restrictRoots: false,
+  /** Directories to walk when `restrictRoots` is on. */
   roots: [],
 })
 
@@ -93,28 +119,6 @@ const TITLE_BATCH = 64
 const FILE_STALE_MS = 5 * 60_000
 /** A file-content pass is heavier than a name pass, so it refreshes less often. */
 const CONTENT_STALE_MS = 10 * 60_000
-/**
- * Directory names never walked: dependencies, build output, caches, and
- * runtime state. Matching is case-insensitive; the user can add more, or put
- * one of these back with `!name`.
- */
-const DEFAULT_IGNORED_DIRECTORIES = [
-  // Installed dependencies and vendored third-party trees.
-  'node_modules', 'bower_components', 'jspm_packages', 'web_modules', 'vendor', 'vendors',
-  'third_party', 'third-party', 'thirdparty', '3rdparty', 'external', 'extern', 'externals',
-  'deps', 'site-packages', '__pypackages__', 'pods', 'carthage',
-  // Build, release, and generated output.
-  'dist', 'build', 'out', 'output', 'obj', 'objects', 'binaries', 'intermediate', 'saved',
-  'deriveddatacache', 'cmakefiles', 'target', 'coverage', 'artifacts',
-  // Caches, temp state, and runtime data written by an application at run time.
-  'cache', 'caches', 'tmp', 'temp', 'logs', 'runtime',
-  // Tooling metadata that is not source.
-  'usersettings', '__macosx', 'deriveddata',
-]
-
-/** Files that carry no name worth finding: OS junk and Office lock files. */
-const SKIPPED_FILE_NAMES = new Set(['.ds_store', 'thumbs.db', 'desktop.ini', '.localized'])
-
 const CJK_PATTERN = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/u
 const WORD_CHARACTER = /[\p{L}\p{N}_]/u
 
@@ -152,11 +156,25 @@ export function normalizeSettings(value) {
     const root = String(raw ?? '').trim()
     if (root.startsWith('/') && !roots.includes(root)) roots.push(root)
   }
+  // An explicit list replaces the defaults, so clearing it means "skip nothing".
+  const skipDirectories = []
+  if (Array.isArray(source.skipDirectories)) {
+    for (const raw of source.skipDirectories) {
+      const name = String(raw ?? '').trim().replace(/^[./\\]+|\/+$/gu, '').toLowerCase()
+      if (name !== '' && name.length <= 64 && !name.includes('/') && !skipDirectories.includes(name)) {
+        skipDirectories.push(name)
+      }
+    }
+  } else {
+    skipDirectories.push(...DEFAULT_IGNORED_DIRECTORIES)
+  }
   return {
     sessions: source.sessions !== false,
     fileNames: source.fileNames !== false,
     fileContents: source.fileContents === true,
     contentExtensions: extensions.length === 0 ? [...DEFAULT_CONTENT_EXTENSIONS] : extensions,
+    skipDirectories,
+    restrictRoots: source.restrictRoots === true && roots.length > 0,
     roots,
   }
 }
@@ -324,8 +342,8 @@ export function resolveOptions(settings) {
     fileNames: normalized.fileNames,
     fileContents: normalized.fileContents,
     contentExtensions: new Set(normalized.contentExtensions),
-    roots: normalized.roots,
-    ignore: new Set(DEFAULT_IGNORED_DIRECTORIES),
+    roots: normalized.restrictRoots ? normalized.roots : [],
+    ignore: new Set(normalized.skipDirectories),
     maxFiles: 100000,
     maxContentBytes: 131072,
   }
@@ -1307,6 +1325,7 @@ export function apply(ctx) {
           settings,
           status: status(),
           knownExtensions: DEFAULT_CONTENT_EXTENSIONS,
+          knownDirectories: DEFAULT_IGNORED_DIRECTORIES,
         })
         return
       }

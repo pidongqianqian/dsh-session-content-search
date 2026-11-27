@@ -6,6 +6,31 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] — 2026-11-27
+
+### Fixed
+
+- New icon: a document with a highlighted line instead of a magnifier. The old
+  glyph was hard to tell apart from every other lens-shaped icon at row size.
+
+### Changed
+
+- Settings page reworked. The extension list is always visible — greyed out with
+  an "(applies once file contents is on)" badge when file-content search is off —
+  instead of disappearing with the switch.
+- The raw "indexed directories" text field is gone, because it read as a required
+  setting. Scope is now one sentence of defaults plus an opt-in "only index the
+  directories I list" switch with an explicit list.
+
+### Added
+
+- **Skipped directories are the user's choice.** 41 defaults (node_modules,
+  vendor, third_party, externals, dist, build, obj, cache, runtime, logs, …) are
+  listed as ticked chips; untick any to index it again, or add your own name.
+  Dot-directories stay always-skipped.
+- Settings gain `skipDirectories` and `restrictRoots`; an empty skip list means
+  nothing is skipped, and a restriction without paths keeps the default scope.
+
 ## [1.0.0] — 2026-11-27
 
 ### Added

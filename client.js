@@ -73,7 +73,19 @@ window.__ModuleLoader__.load({
       'settings.status': '已索引：会话 {sessions} · 文件名 {names}',
       'settings.statusContents': ' · 文件正文 {contents}',
       'settings.statusContentsOff': ' · 文件正文未启用',
-      'settings.custom': '自定义',
+      'settings.skipTitle': '跳过哪些目录',
+      'settings.skipHint': '勾选 = 不索引（默认全勾）。点开头的目录（.git、.venv 等）始终跳过，不受这里影响。',
+      'settings.addDirectory': '添加目录名，如 vendor2',
+      'settings.invalidDirectory': '目录名不能含 /，最长 64 位',
+      'settings.scopeTitle': '索引范围',
+      'settings.scopeDefault': '默认索引你在 DSH 里登记过的全部工作区，以及每个会话所在目录。',
+      'settings.scopeRestrict': '只索引我指定的目录',
+      'settings.scopeRestrictHint': '打开后只走下面列出的路径，不再自动包含其它工作区',
+      'settings.scopeEmpty': '还没有添加目录；留空时仍按默认范围索引。',
+      'settings.addRoot': '添加目录绝对路径，如 /Users/me/code/foo',
+      'settings.invalidRoot': '请填绝对路径（以 / 开头）',
+      'settings.remove': '点击移除',
+      'settings.inactiveBadge': '（打开「文件正文」后生效）',
     }
 
     const en = {
@@ -116,7 +128,19 @@ window.__ModuleLoader__.load({
       'settings.status': 'Indexed: {sessions} sessions · {names} file names',
       'settings.statusContents': ' · {contents} file contents',
       'settings.statusContentsOff': ' · file contents off',
-      'settings.custom': 'Custom',
+      'settings.skipTitle': 'Skipped directories',
+      'settings.skipHint': 'Ticked means “do not index” (all ticked by default). Dot-directories such as .git and .venv are always skipped regardless of this list.',
+      'settings.addDirectory': 'Add a directory name, e.g. vendor2',
+      'settings.invalidDirectory': 'A directory name cannot contain / and is at most 64 characters',
+      'settings.scopeTitle': 'Index scope',
+      'settings.scopeDefault': 'By default every workspace registered in DSH is indexed, plus each session directory.',
+      'settings.scopeRestrict': 'Only index the directories I list',
+      'settings.scopeRestrictHint': 'When on, nothing outside the list below is walked',
+      'settings.scopeEmpty': 'No directory added yet; an empty list keeps the default scope.',
+      'settings.addRoot': 'Add an absolute path, e.g. /Users/me/code/foo',
+      'settings.invalidRoot': 'Use an absolute path starting with /',
+      'settings.remove': 'Click to remove',
+      'settings.inactiveBadge': '(applies once file contents is on)',
     }
 
     /** Styles for the settings page, scoped under `.scs-`. */
@@ -136,6 +160,9 @@ window.__ModuleLoader__.load({
 .scs-switch[aria-checked="true"]::after { transform: translateX(16px); }
 .scs-switch:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
 .scs-section { display: flex; flex-direction: column; gap: 10px; }
+.scs-section--muted .scs-chipRow { opacity: .72; }
+.scs-badge { margin-left: 6px; font-size: 11px; color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); font-weight: 400; }
+.scs-row--plain { border-bottom: none; padding-bottom: 0; }
 .scs-sectionHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .scs-sectionTitle { font-size: 13px; color: var(--dsw-alias-label-primary); }
 .scs-actions { display: flex; gap: 8px; }
@@ -165,10 +192,10 @@ window.__ModuleLoader__.load({
      */
     function createSettingsPanel(t) {
       /** One labeled row with a trailing switch. */
-      function SwitchRow({ title, hint, checked, onChange }) {
+      function SwitchRow({ title, hint, checked, onChange, badge }) {
         return h('div', { className: 'scs-row' },
           h('div', { className: 'scs-rowText' },
-            h('span', { className: 'scs-rowTitle' }, title),
+            h('span', { className: 'scs-rowTitle' }, title, badge ? h('span', { className: 'scs-badge' }, badge) : null),
             h('span', { className: 'scs-rowHint' }, hint)),
           h('button', {
             type: 'button',
@@ -181,19 +208,49 @@ window.__ModuleLoader__.load({
       }
 
       /**
+       * One section title with its bulk actions.
+       * @returns the heading row.
+       */
+      function SectionHead({ title, actions }) {
+        return h('div', { className: 'scs-sectionHead' },
+          h('span', { className: 'scs-sectionTitle' }, title),
+          h('div', { className: 'scs-actions' }, actions))
+      }
+
+      /**
+       * A wrapping row of toggle chips.
+       * @param items - chip labels.
+       * @param selected - membership test for one chip.
+       * @param onToggle - click handler.
+       * @returns the chip row.
+       */
+      function Chips({ items, selected, onToggle }) {
+        return h('div', { className: 'scs-chipRow' },
+          items.map(item => h('button', {
+            key: item,
+            type: 'button',
+            className: 'scs-chip',
+            'aria-pressed': selected.has(item) ? 'true' : 'false',
+            onClick: () => onToggle(item),
+          }, item)))
+      }
+
+      /**
        * Settings page body.
        * @returns the rendered section.
        */
       return function SearchSettings() {
         const [phase, setPhase] = useState('loading')
         const [settings, setSettings] = useState(null)
-        const [known, setKnown] = useState([])
+        const [knownExtensions, setKnownExtensions] = useState([])
+        const [knownDirectories, setKnownDirectories] = useState([])
         const [status, setStatus] = useState(null)
         const [dirty, setDirty] = useState(false)
         const [saving, setSaving] = useState(false)
         const [feedback, setFeedback] = useState('')
-        const [custom, setCustom] = useState('')
-        const [rootsText, setRootsText] = useState('')
+        const [customExtension, setCustomExtension] = useState('')
+        const [customDirectory, setCustomDirectory] = useState('')
+        const [newRoot, setNewRoot] = useState('')
 
         const load = useCallback(async () => {
           setPhase('loading')
@@ -202,9 +259,9 @@ window.__ModuleLoader__.load({
             const payload = await response.json()
             if (payload?.ok !== true) throw new Error('settings unavailable')
             setSettings(payload.settings)
-            setKnown(Array.isArray(payload.knownExtensions) ? payload.knownExtensions : [])
+            setKnownExtensions(Array.isArray(payload.knownExtensions) ? payload.knownExtensions : [])
+            setKnownDirectories(Array.isArray(payload.knownDirectories) ? payload.knownDirectories : [])
             setStatus(payload.status ?? null)
-            setRootsText((payload.settings?.roots ?? []).join('\n'))
             setDirty(false)
             setFeedback('')
             setPhase('ready')
@@ -223,27 +280,50 @@ window.__ModuleLoader__.load({
           setFeedback('')
         }, [])
 
-        const selected = useMemo(() => new Set(settings?.contentExtensions ?? []), [settings])
-        const chips = useMemo(() => {
-          const extra = [...selected].filter(extension => !known.includes(extension))
-          return [...known, ...extra]
-        }, [known, selected])
+        const selectedExtensions = useMemo(() => new Set(settings?.contentExtensions ?? []), [settings])
+        const extensionChips = useMemo(() => {
+          const extra = [...selectedExtensions].filter(extension => !knownExtensions.includes(extension))
+          return [...knownExtensions, ...extra]
+        }, [knownExtensions, selectedExtensions])
 
-        const toggleExtension = (extension) => {
-          const next = new Set(selected)
-          if (next.has(extension)) next.delete(extension)
-          else next.add(extension)
-          patch({ contentExtensions: [...next] })
-        }
+        const skippedDirectories = useMemo(() => new Set(settings?.skipDirectories ?? []), [settings])
+        const directoryChips = useMemo(() => {
+          const extra = [...skippedDirectories].filter(name => !knownDirectories.includes(name))
+          return [...knownDirectories, ...extra]
+        }, [knownDirectories, skippedDirectories])
 
-        const addCustom = () => {
-          const extension = custom.trim().toLowerCase().replace(/^\.+/u, '')
+        const toggleIn = (list, value) => (list.includes(value) ? list.filter(item => item !== value) : [...list, value])
+
+        const addCustomExtension = () => {
+          const extension = customExtension.trim().toLowerCase().replace(/^\.+/u, '')
           if (!/^[a-z0-9][a-z0-9+#]{0,11}$/u.test(extension)) {
-            setFeedback('invalid')
+            setFeedback('invalidExtension')
             return
           }
-          patch({ contentExtensions: [...new Set([...selected, extension])] })
-          setCustom('')
+          patch({ contentExtensions: [...new Set([...selectedExtensions, extension])] })
+          setCustomExtension('')
+          setFeedback('')
+        }
+
+        const addCustomDirectory = () => {
+          const name = customDirectory.trim().toLowerCase().replace(/^[./\\]+|\/+$/gu, '')
+          if (name === '' || name.includes('/') || name.length > 64) {
+            setFeedback('invalidDirectory')
+            return
+          }
+          patch({ skipDirectories: [...new Set([...skippedDirectories, name])] })
+          setCustomDirectory('')
+          setFeedback('')
+        }
+
+        const addRoot = () => {
+          const root = newRoot.trim()
+          if (!root.startsWith('/')) {
+            setFeedback('invalidRoot')
+            return
+          }
+          patch({ roots: [...new Set([...(settings?.roots ?? []), root])], restrictRoots: true })
+          setNewRoot('')
           setFeedback('')
         }
 
@@ -256,13 +336,12 @@ window.__ModuleLoader__.load({
               credentials: 'same-origin',
               cache: 'no-store',
               headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ settings: { ...settings, roots: rootsText.split('\n').map(line => line.trim()).filter(Boolean) } }),
+              body: JSON.stringify({ settings }),
             })
             const payload = await response.json()
             if (payload?.ok !== true) throw new Error('save failed')
             setSettings(payload.settings)
             setStatus(payload.status ?? status)
-            setRootsText((payload.settings?.roots ?? []).join('\n'))
             setDirty(false)
             setFeedback('saved')
             // Counts climb as the background pass runs; refresh them shortly after.
@@ -281,6 +360,15 @@ window.__ModuleLoader__.load({
               ? t('settings.statusContents', { contents: status.fileContents ?? 0 })
               : t('settings.statusContentsOff'))
 
+        const feedbackText = feedback === 'saved' ? t('settings.saved')
+          : feedback === 'failed' ? t('settings.failed')
+            : feedback === 'invalidExtension' ? t('settings.invalidExtension')
+              : feedback === 'invalidDirectory' ? t('settings.invalidDirectory')
+                : feedback === 'invalidRoot' ? t('settings.invalidRoot') : ''
+        const feedbackClass = feedback === 'saved' ? 'scs-status scs-ok'
+          : feedback === 'failed' ? 'scs-status scs-bad'
+            : feedback === '' ? 'scs-status' : 'scs-status scs-warn'
+
         if (phase === 'loading') {
           return h('div', { className: 'scs-panel' }, h('style', null, STYLES),
             h('p', { className: 'scs-status' }, t('settings.loading')))
@@ -298,65 +386,117 @@ window.__ModuleLoader__.load({
           h('div', { className: 'scs-head' },
             h('h2', { className: 'scs-title' }, t('settings.title')),
             h('p', { className: 'scs-lead' }, t('settings.lead'))),
+
           h('div', { className: 'scs-group' },
             h(SwitchRow, {
               title: t('settings.sessions'),
               hint: t('settings.sessionsHint'),
               checked: settings.sessions,
-              onChange: (value) => patch({ sessions: value }),
+              onChange: value => patch({ sessions: value }),
             }),
             h(SwitchRow, {
               title: t('settings.names'),
               hint: t('settings.namesHint'),
               checked: settings.fileNames,
-              onChange: (value) => patch({ fileNames: value }),
+              onChange: value => patch({ fileNames: value }),
             }),
             h(SwitchRow, {
               title: t('settings.contents'),
               hint: t('settings.contentsHint'),
               checked: contentsOn,
-              onChange: (value) => patch({ fileContents: value }),
+              onChange: value => patch({ fileContents: value }),
             })),
-          contentsOn ? h('div', { className: 'scs-section' },
-            h('div', { className: 'scs-sectionHead' },
-              h('span', { className: 'scs-sectionTitle' }, `${t('settings.extensions')}（${selected.size}）`),
-              h('div', { className: 'scs-actions' },
-                h('button', { type: 'button', className: 'scs-button', onClick: () => patch({ contentExtensions: [...known] }) }, t('settings.all')),
-                h('button', { type: 'button', className: 'scs-button', onClick: () => patch({ contentExtensions: [] }) }, t('settings.none')),
-                h('button', { type: 'button', className: 'scs-button', onClick: () => patch({ contentExtensions: [...known] }) }, t('settings.reset')))),
-            h('div', { className: 'scs-chipRow' },
-              chips.map(extension => h('button', {
-                key: extension,
-                type: 'button',
-                className: 'scs-chip',
-                'aria-pressed': selected.has(extension) ? 'true' : 'false',
-                onClick: () => toggleExtension(extension),
-              }, extension))),
-            h('p', { className: 'scs-rowHint' }, t('settings.extensionsHint')),
+
+          h('div', { className: contentsOn ? 'scs-section' : 'scs-section scs-section--muted' },
+            h(SectionHead, {
+              title: `${t('settings.extensions')}（${selectedExtensions.size}）${contentsOn ? '' : ` ${t('settings.inactiveBadge')}`}`,
+              actions: [
+                h('button', { key: 'all', type: 'button', className: 'scs-button', onClick: () => patch({ contentExtensions: [...new Set([...knownExtensions, ...selectedExtensions])] }) }, t('settings.all')),
+                h('button', { key: 'none', type: 'button', className: 'scs-button', onClick: () => patch({ contentExtensions: [] }) }, t('settings.none')),
+                h('button', { key: 'reset', type: 'button', className: 'scs-button', onClick: () => patch({ contentExtensions: [...knownExtensions] }) }, t('settings.reset')),
+              ],
+            }),
+            h(Chips, {
+              items: extensionChips,
+              selected: selectedExtensions,
+              onToggle: extension => patch({ contentExtensions: toggleIn([...selectedExtensions], extension) }),
+            }),
             h('div', { className: 'scs-inline' },
               h('input', {
                 className: 'scs-input',
                 type: 'text',
-                value: custom,
+                value: customExtension,
                 placeholder: t('settings.addPlaceholder'),
-                onChange: event => setCustom(event.target.value),
-                onKeyDown: (event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    addCustom()
-                  }
-                },
+                onChange: event => setCustomExtension(event.target.value),
+                onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); addCustomExtension() } },
               }),
-              h('button', { type: 'button', className: 'scs-button', onClick: addCustom }, t('settings.add')))) : null,
+              h('button', { type: 'button', className: 'scs-button', onClick: addCustomExtension }, t('settings.add'))),
+            h('p', { className: 'scs-rowHint' }, t('settings.extensionsHint'))),
+
           h('div', { className: 'scs-section' },
-            h('span', { className: 'scs-sectionTitle' }, t('settings.roots')),
-            h('textarea', {
-              className: 'scs-textarea',
-              value: rootsText,
-              spellCheck: false,
-              onChange: event => setRootsText(event.target.value),
+            h(SectionHead, {
+              title: t('settings.skipTitle'),
+              actions: [
+                h('button', { key: 'all', type: 'button', className: 'scs-button', onClick: () => patch({ skipDirectories: [...new Set([...knownDirectories, ...skippedDirectories])] }) }, t('settings.all')),
+                h('button', { key: 'none', type: 'button', className: 'scs-button', onClick: () => patch({ skipDirectories: [] }) }, t('settings.none')),
+                h('button', { key: 'reset', type: 'button', className: 'scs-button', onClick: () => patch({ skipDirectories: [...knownDirectories] }) }, t('settings.reset')),
+              ],
             }),
-            h('p', { className: 'scs-rowHint' }, t('settings.rootsHint'))),
+            h(Chips, {
+              items: directoryChips,
+              selected: skippedDirectories,
+              onToggle: name => patch({ skipDirectories: toggleIn([...skippedDirectories], name) }),
+            }),
+            h('div', { className: 'scs-inline' },
+              h('input', {
+                className: 'scs-input',
+                type: 'text',
+                value: customDirectory,
+                placeholder: t('settings.addDirectory'),
+                onChange: event => setCustomDirectory(event.target.value),
+                onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); addCustomDirectory() } },
+              }),
+              h('button', { type: 'button', className: 'scs-button', onClick: addCustomDirectory }, t('settings.add'))),
+            h('p', { className: 'scs-rowHint' }, t('settings.skipHint'))),
+
+          h('div', { className: 'scs-section' },
+            h('span', { className: 'scs-sectionTitle' }, t('settings.scopeTitle')),
+            h('p', { className: 'scs-rowHint' }, t('settings.scopeDefault')),
+            h('div', { className: 'scs-row scs-row--plain' },
+              h('div', { className: 'scs-rowText' },
+                h('span', { className: 'scs-rowTitle' }, t('settings.scopeRestrict')),
+                h('span', { className: 'scs-rowHint' }, t('settings.scopeRestrictHint'))),
+              h('button', {
+                type: 'button',
+                role: 'switch',
+                'aria-checked': settings.restrictRoots ? 'true' : 'false',
+                'aria-label': t('settings.scopeRestrict'),
+                className: 'scs-switch',
+                onClick: () => patch({ restrictRoots: !settings.restrictRoots }),
+              })),
+            settings.restrictRoots ? h('div', null,
+              (settings.roots ?? []).length === 0
+                ? h('p', { className: 'scs-rowHint' }, t('settings.scopeEmpty'))
+                : h('div', { className: 'scs-chipRow' },
+                  (settings.roots ?? []).map(root => h('button', {
+                    key: root,
+                    type: 'button',
+                    className: 'scs-chip',
+                    'aria-pressed': 'true',
+                    title: t('settings.remove'),
+                    onClick: () => patch({ roots: (settings.roots ?? []).filter(item => item !== root) }),
+                  }, `${root} ×`))),
+              h('div', { className: 'scs-inline' },
+                h('input', {
+                  className: 'scs-input',
+                  type: 'text',
+                  value: newRoot,
+                  placeholder: t('settings.addRoot'),
+                  onChange: event => setNewRoot(event.target.value),
+                  onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); addRoot() } },
+                }),
+                h('button', { type: 'button', className: 'scs-button', onClick: addRoot }, t('settings.add')))) : null),
+
           h('div', { className: 'scs-foot' },
             h('button', {
               type: 'button',
@@ -364,11 +504,7 @@ window.__ModuleLoader__.load({
               disabled: saving || !dirty,
               onClick: () => { void save() },
             }, saving ? t('settings.saving') : t('settings.save')),
-            h('span', {
-              className: feedback === 'saved' ? 'scs-status scs-ok' : feedback === 'failed' ? 'scs-status scs-bad' : 'scs-status scs-warn',
-            }, feedback === 'saved' ? t('settings.saved')
-              : feedback === 'failed' ? t('settings.failed')
-                : feedback === 'invalid' ? t('settings.invalidExtension') : ''),
+            h('span', { className: feedbackClass }, feedbackText),
             h('span', { className: 'scs-status' }, statusLine)))
       }
     }
