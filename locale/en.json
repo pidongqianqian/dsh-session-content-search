@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session and file search",
+    "description": "Type @ in the composer to find earlier sessions by their messages, workspace files by name, and — optionally, off by default — text inside files, then insert the hit as an @ reference. The settings page carries the three switches, the indexed-extension list, and the root directories.",
+    "detail": "docs/DETAIL.md"
+  }
+}

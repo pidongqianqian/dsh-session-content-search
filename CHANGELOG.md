@@ -1,0 +1,39 @@
+# Changelog
+
+Notable changes, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.0.0] — 2026-11-27
+
+### Added
+
+- **`@` search source for session messages.** A private SQLite FTS5 index over
+  what people typed and what the model answered, segmented into ASCII words plus
+  CJK character bigrams, so an unspaced Chinese phrase is findable. Tool
+  arguments, tool output, and Harness-delivered runtime notices are excluded.
+- **`@` search source for file names.** A `readdir` walk records workspace paths
+  only — no file is opened — and matches names, paths, and directory segments.
+  Picking a row inserts an `@path` mention; results are limited to the current
+  session's directory because that is what the mention resolves against.
+- **Optional file-content search**, off by default. When enabled, only the ticked
+  extensions are read (≤128 KB each), binary and machine-generated files are
+  skipped, and only tokens are stored — excerpts come from disk at query time.
+- **Settings → 搜索 page** with three switches, a tickable extension list
+  (select all / none / reset / add a custom extension), root directories, live
+  index counts, and save-with-feedback. Disabling content search drops its index.
+- Directory browsing is left to the shipped `@` source: a quoted path, a Tab
+  drill, or a trailing slash suppresses this plugin's rows.
+- Session directories are resolved on the Host (`ctx.workingDirectory`), so the
+  browser never has to know the working directory for file hits.
+- 61 Host checks and 14 client checks, covering segmentation, extraction,
+  incremental re-indexing, settings normalization/persistence, name and content
+  search, index pruning, and the `@` source's request/insert contract.
+
+### Notes
+
+- No dependencies and no build step: plain JavaScript on both halves.
+- The derived index and settings live under
+  `$DSH_HOME/storages/session-content-search/` and can be deleted at any time.

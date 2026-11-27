@@ -1,0 +1,61 @@
+{
+  "name": "dsh-session-content-search",
+  "version": "1.0.0",
+  "description": "Search earlier sessions by their messages, workspace files by name, and optionally file contents — then insert the hit as an @ reference in the composer.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "search",
+    "session",
+    "full-text",
+    "@reference",
+    "chinese"
+  ],
+  "license": "MIT",
+  "author": "pidong",
+  "type": "module",
+  "main": "index.js",
+  "icon": "./icon.svg",
+  "homepage": "https://github.com/pidongqianqian/dsh-session-content-search#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pidongqianqian/dsh-session-content-search.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pidongqianqian/dsh-session-content-search/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node test/run.mjs && node test/client.mjs",
+    "pack:check": "node tools/pack-check.mjs"
+  }
+}

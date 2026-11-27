@@ -1,0 +1,69 @@
+name: Release
+
+# Publishing is triggered by a tag, never by a branch push: `git tag v1.0.1 &&
+# git push origin v1.0.1` runs the suites, publishes that exact version, and
+# opens the GitHub release.
+#
+# Requires the repository secret NPM_TOKEN: a granular npm access token with
+# "Read and write" for this package and "Bypass 2FA" enabled (npm requires 2FA
+# for publishing; a plain token is rejected with E403).
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Run every check but skip npm publish'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Host suites
+        run: node test/run.mjs
+
+      - name: Client suite
+        run: node test/client.mjs
+
+      - name: Publishable tarball shape
+        run: npm run pack:check
+
+      - name: Check the tag matches the manifest
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(node -p "require('./package.json').version")"
+          if [ "$tag" != "$version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match package.json $version" >&2
+            exit 1
+          fi
+
+      - name: Publish
+        if: github.event_name == 'push' || inputs.dry-run == false
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: GitHub release
+        if: github.event_name == 'push'
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,3 @@
+- insert:
+    - id: session-content-search
+      name: dsh-session-content-search
