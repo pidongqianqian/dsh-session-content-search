@@ -56,8 +56,22 @@ jobs:
             exit 1
           fi
 
+      # A release made from the GitHub UI creates the tag here too, and that
+      # fires this workflow for a version that is already live. Publishing the
+      # same version twice is an error, so ask the registry first.
+      - name: Is this version already published?
+        id: published
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if npm view "dsh-session-content-search@$version" version >/dev/null 2>&1; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+            echo "$version is already on npm; skipping publish"
+          else
+            echo "yes=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish
-        if: github.event_name == 'push' || inputs.dry-run == false
+        if: steps.published.outputs.yes == 'false' && (github.event_name == 'push' || inputs.dry-run == false)
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
