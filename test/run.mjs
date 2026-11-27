@@ -10,8 +10,9 @@ import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  DEFAULT_SETTINGS, SessionTextIndex, extractDocuments, loadSettings, looksBinary, looksGenerated, matchExpression,
-  normalizeSettings, openIndex, resolveOptions, saveSettings, segment, sessionCwd, snippetOf, walkFiles,
+  DEFAULT_CONTENT_EXTENSIONS, DEFAULT_SETTINGS, SessionTextIndex, extractDocuments, loadSettings, looksBinary,
+  looksGenerated, matchExpression, normalizeSettings, openIndex, resolveOptions, saveSettings, segment, sessionCwd,
+  snippetOf, walkFiles,
 } from '../index.js'
 
 const failures = []
@@ -123,11 +124,14 @@ check('booleans coerce strictly', normalizeSettings({ sessions: 'yes' }).session
   && normalizeSettings({ fileContents: 1 }).fileContents === false)
 
 // Directory filters are the user's choice, not a hard-coded list.
-check('default skipped directories cover dependencies and caches', (() => {
+check('default skipped directories cover dependencies, caches, and in-project SDKs', (() => {
   const options = resolveOptions(DEFAULT_SETTINGS)
-  return ['node_modules', 'vendor', 'third_party', 'cache', 'runtime', 'dist', 'obj']
+  return ['node_modules', 'vendor', 'third_party', 'cache', 'runtime', 'dist', 'obj', 'library', 'thinkphp']
     .every(name => options.ignore.has(name))
-})(), [...resolveOptions(DEFAULT_SETTINGS).ignore].slice(0, 8).join(','))
+})(), [...resolveOptions(DEFAULT_SETTINGS).ignore].slice(0, 10).join(','))
+check('uploads is not skipped by default', resolveOptions(DEFAULT_SETTINGS).ignore.has('uploads') === false)
+check('the default extension list stays focused', DEFAULT_CONTENT_EXTENSIONS.length <= 50,
+  String(DEFAULT_CONTENT_EXTENSIONS.length))
 check('unticking a default directory stops skipping it', (() => {
   const options = resolveOptions({ skipDirectories: ['node_modules'] })
   return options.ignore.has('node_modules') && !options.ignore.has('runtime') && !options.ignore.has('vendor')

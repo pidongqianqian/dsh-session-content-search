@@ -46,13 +46,13 @@ dsh plugin --profile <profile> add dsh-session-content-search
 | 会话正文 | 开 | 搜历史会话里的发言 |
 | 文件名 | 开 | 按文件名/路径搜工作区文件 |
 | 文件正文 | **关** | 搜文件里的文字；开启后会把勾选后缀的文件读一遍 |
-| 索引的文件后缀 | 73 项 | 可全选/清空/恢复默认，也可自己加；只有勾选的后缀会被读取 |
-| 跳过哪些目录 | 41 项全勾 | node_modules / vendor / third_party / dist / build / obj / cache / runtime / logs… 逐项可取消勾选，也可自己加目录名；点开头的目录（.git、.venv 等）始终跳过 |
+| 索引的文件后缀 | 48 项 | 常用文档、代码和配置后缀（md / txt / ts / js / jsx / mjs / json / yaml / toml / ini / env / py / go / rs / java / kt / c / h / cpp / sh / ps1 / sql / html / css / php / vue…）；可全选/清空/恢复默认，也可自己加 |
+| 跳过哪些目录 | 43 项全勾 | 依赖与三方库（node_modules / vendor / third_party / external / library / thinkphp…）、构建产物（dist / build / obj / target…）、缓存与运行时（cache / tmp / logs / runtime…）逐项可取消勾选，也可自己加；点开头的目录（.git、.venv 等）始终跳过 |
 | 索引范围 | 默认全部 | 默认索引全部已登记工作区 + 每个会话所在目录；可打开「只索引我指定的目录」并列出路径 |
 
 关闭「文件正文」时会删除正文索引（它是派生缓存），重新开启需要重建。后缀清单在关闭时也照常显示，只是置灰并标注"打开「文件正文」后生效"——可以先挑好类型再开开关。
 
-「跳过哪些目录」影响两条索引：取消勾选 `vendor` 就会把 vendored 代码也收进来（文件名索引也会变大），全部取消意味着连 `node_modules` 都走。
+「跳过哪些目录」影响两条索引：取消勾选 `vendor` 就会把 vendored 代码也收进来（文件名索引也会变大），全部取消意味着连 `node_modules` 都走。上传目录（`uploads`）默认**不**跳过，需要干净结果就自己加一条。
 
 ## 实现
 

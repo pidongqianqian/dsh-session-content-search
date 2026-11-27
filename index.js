@@ -38,21 +38,19 @@ export const inject = ['webServer', 'sessionQuery', 'sessionPersistence']
  * would need a format parser.
  */
 export const DEFAULT_CONTENT_EXTENSIONS = [
-  'md', 'markdown', 'mdx', 'txt', 'rst', 'adoc',
-  'ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'vue', 'svelte', 'astro',
-  'json', 'jsonc', 'json5', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'env', 'properties',
-  'py', 'rb', 'php', 'go', 'rs', 'java', 'kt', 'kts', 'scala', 'cs', 'swift', 'lua',
-  'c', 'h', 'cc', 'cpp', 'cxx', 'hpp', 'hh', 'm', 'mm',
-  'sh', 'bash', 'zsh', 'fish', 'ps1', 'bat', 'cmd',
-  'sql', 'graphql', 'gql', 'proto', 'thrift',
-  'html', 'htm', 'css', 'scss', 'sass', 'less', 'styl',
-  'xml', 'xsd', 'xsl', 'plist', 'csv', 'tsv', 'log', 'diff', 'patch', 'tex', 'bib',
+  'md', 'markdown', 'txt', 'ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'json', 'jsonc', 'yaml', 'yml',
+  'toml', 'ini', 'cfg', 'conf', 'env', 'properties',
+  'py', 'go', 'rs', 'java', 'kt', 'kts', 'scala', 'cs', 'swift', 'lua', 'rb', 'php', 'vue',
+  'c', 'h', 'cc', 'cpp', 'hpp',
+  'sh', 'bash', 'zsh', 'bat', 'ps1',
+  'sql', 'xml', 'html', 'css', 'scss', 'gradle',
 ]
 
 /**
- * Directory names never walked: dependencies, build output, caches, and
- * runtime state. Matching is case-insensitive; the user can add more, or put
- * one of these back with `!name`.
+ * Directory names never walked: dependencies, build output, caches, runtime
+ * data, and framework source that ships inside a project. Matching is
+ * case-insensitive, and every entry is a chip on the settings page, so the
+ * user can untick one or add their own.
  */
 const DEFAULT_IGNORED_DIRECTORIES = [
   // Installed dependencies and vendored third-party trees.
@@ -62,8 +60,10 @@ const DEFAULT_IGNORED_DIRECTORIES = [
   // Build, release, and generated output.
   'dist', 'build', 'out', 'output', 'obj', 'objects', 'binaries', 'intermediate', 'saved',
   'deriveddatacache', 'cmakefiles', 'target', 'coverage', 'artifacts',
-  // Caches, temp state, and runtime data written by an application at run time.
+  // Caches, temp state, uploaded media, and other data written at run time.
   'cache', 'caches', 'tmp', 'temp', 'logs', 'runtime',
+  // Framework/SDK source trees that ship inside a project.
+  'library', 'thinkphp',
   // Tooling metadata that is not source.
   'usersettings', '__macosx', 'deriveddata',
 ]

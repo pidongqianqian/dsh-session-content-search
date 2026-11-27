@@ -6,6 +6,20 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Default content-search extensions are re-cut to 48 high-frequency formats
+  (documents, common languages, config files) instead of the previous 77.
+  Anything else is one click away in the panel. This list only affects file
+  contents; file names are never filtered.
+- Default skipped directories grow to 43 and now include in-project SDK trees
+  seen in real repositories: `library` (ThinkPHP / Unity `Library`) and
+  `thinkphp`. Upload directories are deliberately *not* skipped — add them
+  yourself when the noise outweighs the use.
+- The settings navigation row now uses the plugin's own glyph through
+  `settings.section.icon`; before it kept the shell's generic gear, which is
+  why the icon looked unchanged no matter what `icon.svg` said.
+
 ## [1.0.1] — 2026-11-27
 
 ### Fixed

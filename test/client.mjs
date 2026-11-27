@@ -69,7 +69,7 @@ const sections = []
 const ctx = {
   slots: {
     inject: (key, callback) => { callback(); return () => {} },
-    register: (options) => { sections.push({ key: options.name, ...options }); return () => {} },
+    register: (options, component) => { sections.push({ key: options.name, ...options, component }); return () => {} },
   },
   effect: (run) => {
     run()
@@ -94,10 +94,14 @@ await check('client module registers under its package id', async () => {
 
 loaded.module.apply(ctx)
 
-await check('one settings section is registered', async () => {
-  assert.equal(sections.length, 1)
-  assert.equal(sections[0].key, 'settings.section')
-  assert.equal(sections[0].id, 'session-content-search')
+await check('a settings section and its nav glyph are registered', async () => {
+  assert.equal(sections.length, 2, JSON.stringify(sections.map(section => section.key)))
+  const section = sections.find(entry => entry.key === 'settings.section')
+  const glyph = sections.find(entry => entry.key === 'settings.section.icon')
+  assert.equal(section.id, 'session-content-search')
+  assert.equal(glyph.id, 'session-content-search')
+  assert.equal(typeof glyph.component, 'function')
+  assert.equal(typeof glyph.label, 'undefined', 'the shell does not display an icon label')
 })
 
 await check('one @ source is registered', async () => {

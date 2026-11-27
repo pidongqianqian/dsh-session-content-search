@@ -54,7 +54,7 @@ window.__ModuleLoader__.load({
       'settings.contents': '文件正文',
       'settings.contentsHint': '搜索文件里的文字。默认关闭：开启后会把勾选后缀的文件读一遍，索引也会变大',
       'settings.extensions': '索引的文件后缀',
-      'settings.extensionsHint': '只有勾选的后缀会被读取；「文件正文」关闭时不读任何文件。Office / PDF 是压缩容器，需要解包才能取文本，不在列表中。',
+      'settings.extensionsHint': '这一段只影响「文件正文」：勾选的后缀才会被读取正文。文件名搜索不受此限制——docx、pdf、xlsx 都能按名字找到。Office / PDF 是压缩容器，正文暂不支持。',
       'settings.all': '全选',
       'settings.none': '清空',
       'settings.reset': '恢复默认',
@@ -109,7 +109,7 @@ window.__ModuleLoader__.load({
       'settings.contents': 'File contents',
       'settings.contentsHint': 'Search text inside files. Off by default: turning it on reads every matching file once and grows the index',
       'settings.extensions': 'Indexed extensions',
-      'settings.extensionsHint': 'Only ticked extensions are read. With file contents off, no file is read at all. Office and PDF are compressed containers that need unpacking, so they are not listed.',
+      'settings.extensionsHint': 'This list only affects file contents: ticked extensions get read. File names are never filtered — .docx, .pdf and .xlsx are all findable by name. Office and PDF are compressed containers, so their text is not supported.',
       'settings.all': 'All',
       'settings.none': 'None',
       'settings.reset': 'Reset',
@@ -509,6 +509,32 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /**
+     * The settings navigation glyph: the same document with a highlighted line
+     * as the plugin icon, drawn monochrome so the nav row's color applies.
+     * @param size - requested square edge in pixels.
+     * @returns the inline SVG.
+     */
+    function SettingsIcon({ size }) {
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 36 36',
+        'aria-hidden': true,
+        focusable: false,
+      }, h('g', { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' },
+        h('path', {
+          d: 'M11 4.6h9.6L26 10.1v19.4a2.6 2.6 0 0 1-2.6 2.6H11a2.6 2.6 0 0 1-2.6-2.6V7.2A2.6 2.6 0 0 1 11 4.6Z',
+          strokeWidth: 2.1,
+          fill: 'currentColor',
+          fillOpacity: 0.12,
+        }),
+        h('path', { d: 'M20.4 4.9v5.2h5.2', strokeWidth: 2.1 }),
+        h('path', { d: 'M12.6 13.6h10.2', strokeWidth: 1.8, opacity: 0.55 }),
+        h('path', { d: 'M12.6 18.1h7.8', strokeWidth: 3.4 }),
+        h('path', { d: 'M12.6 22.6h10.2', strokeWidth: 1.8, opacity: 0.55 })))
+    }
+
     /** Result pages from the last few queries. */
     const cache = new Map()
 
@@ -799,6 +825,14 @@ window.__ModuleLoader__.load({
           order: 20,
           label: () => t('settings.nav'),
         }, Panel)), 'session-content-search: settings section')
+
+        // The shell draws the nav row but takes the glyph from this slot; its
+        // own fallback is a generic gear.
+        ctx.effect(() => ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
+          name: 'settings.section.icon',
+          id: 'session-content-search',
+          order: 20,
+        }, SettingsIcon)), 'session-content-search: settings icon')
       },
     }
   },
