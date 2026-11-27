@@ -48,6 +48,7 @@ jobs:
         run: npm run pack:check
 
       - name: Check the tag matches the manifest
+        if: github.event_name == 'push'
         run: |
           tag="${GITHUB_REF_NAME#v}"
           version="$(node -p "require('./package.json').version")"
