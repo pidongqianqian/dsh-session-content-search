@@ -6,6 +6,16 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [1.0.3] — 2026-12-15
+
+### Fixed
+
+- Both HTTP routes now ask the Host's connection gate (`ctx.connection.admit`)
+  before answering, and fail closed when that service or `admit` is missing.
+  The catalog review flagged them as "registers HTTP routes without DSH route
+  admission"; any page on the machine could otherwise reach session text, file
+  paths and both write endpoints through a legacy DSH route table.
+
 ## [1.0.2] — 2026-11-27
 
 ### Changed

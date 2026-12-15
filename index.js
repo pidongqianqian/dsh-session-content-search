@@ -1228,6 +1228,33 @@ export function openIndex(path = indexPath(), logger) {
  * @param ctx - owning Host context.
  */
 /**
+ * Admit one browser request through the Host's own connection gate.
+ *
+ * A route registered with `ctx.webServer.register()` is reachable from any
+ * page on this machine unless the handler asks the Host whether the caller is
+ * trusted. `ctx.connection.admit()` is the documented pattern; this check is
+ * fail-closed, so a Host without the service answers 403 instead of handing
+ * out session text and file paths.
+ * @param ctx - owning Host context.
+ * @param req - Node request.
+ * @returns 0 when admitted, otherwise the HTTP status to answer.
+ */
+export function routeRejection(ctx, req) {
+  const connection = ctx.get?.('connection')
+  if (connection === undefined || typeof connection.admit !== 'function') return 403
+  try {
+    const admission = connection.admit({ headers: req.headers, url: req.url ?? '/' })
+    if (admission !== null && typeof admission === 'object') {
+      if (typeof admission.rejection === 'number') return admission.rejection
+      if ('peer' in admission) return 0
+    }
+    return 403
+  } catch {
+    return 403
+  }
+}
+
+/**
  * Read a bounded JSON request body.
  * @param req - Node request.
  * @returns parsed JSON value.
@@ -1319,6 +1346,12 @@ export function apply(ctx) {
     kind: 'exact',
     path: `${API}/settings`,
     handler: async (req, res) => {
+      const rejection = routeRejection(ctx, req)
+      if (rejection !== 0) {
+        res.writeHead(rejection, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+        res.end('Forbidden')
+        return
+      }
       if (req.method === 'GET') {
         json(res, 200, {
           ok: true,
@@ -1348,6 +1381,12 @@ export function apply(ctx) {
     kind: 'exact',
     path: `${API}/search`,
     handler: async (req, res) => {
+      const rejection = routeRejection(ctx, req)
+      if (rejection !== 0) {
+        res.writeHead(rejection, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+        res.end('Forbidden')
+        return
+      }
       if (req.method !== 'GET') {
         json(res, 405, { ok: false, error: 'method-not-allowed' })
         return
