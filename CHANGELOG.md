@@ -6,6 +6,15 @@ Notable changes, newest first. The format follows
 
 ## [Unreleased]
 
+## [1.0.4] — 2026-12-18
+
+### Changed
+
+- Richer plugin descriptions in `package.json` and both locale files (the old
+  text still talked about "root directories" and left out the skip-directory
+  and CJK-search behaviour). The market-facing description is updated in the
+  awesome-dsh-plugin catalog PR.
+
 ## [1.0.3] — 2026-12-15
 
 ### Fixed

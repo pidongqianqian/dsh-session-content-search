@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-content-search",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Search earlier sessions' messages, workspace files by name, and optionally file contents — CJK-aware FTS5 index, tickable extension and skipped-directory filters, hits insert as @ references.",
   "keywords": [
     "dsh",
